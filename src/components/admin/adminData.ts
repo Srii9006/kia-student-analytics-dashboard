@@ -48,18 +48,21 @@ export function downloadCsv(filename: string, rows: Record<string, string | numb
 export function studentCsvRow(student: Student) {
   return {
     Name: student.name,
+    StudentId: student.id,
     RegisterNumber: student.rollNo,
     Batch: student.academicYear,
     Gender: student.gender,
     District: student.district,
-    Department: student.department,
-    CGPA: student.cgpa.toFixed(2),
-    Attendance: `${student.attendance.toFixed(1)}%`,
+    SchoolType: student.schoolType,
+    AdmissionQuota: student.quota,
+    RecordedCutoff: student.cutoffScore ?? '',
+    CGPA: student.cgpa == null ? '' : student.cgpa.toFixed(2),
+    Attendance: student.attendance == null ? '' : `${(student.attendance ?? 0).toFixed(1)}%`,
     Arrears: student.backlogs,
     Residence: student.residentialType
   };
 }
 
 export function residenceLabel(student: Student) {
-  return student.residentialType === 'Day Scholar' ? 'Day Scholar' : 'Hostel';
+  return student.residentialType === 'Day Scholar' ? 'Day Scholar' : student.residentialType.startsWith('Hostel') ? 'Hostel' : 'Not recorded';
 }

@@ -8,6 +8,7 @@ import { OverviewPage } from './OverviewPage';
 import { SettingsPage } from './SettingsPage';
 import { StudentProfilesPage } from './StudentProfilesPage';
 import { ThemeMode } from '../../types';
+import { RecordedOverview, RecordedAnalytics, RecordedAcademic } from './RecordedDataPages';
 import './admin.css';
 
 export function AdminDashboard({
@@ -66,11 +67,12 @@ export function AdminDashboard({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const admissionOnly = students.length > 0 && students.every(student => student.hasAcademicData === false);
   const pageContent = {
-    overview: <OverviewPage students={students} onNavigate={navigate} />,
+    overview: admissionOnly ? <RecordedOverview students={students} onNavigate={navigate} /> : <OverviewPage students={students} onNavigate={navigate} />,
     students: <StudentProfilesPage students={students} />,
-    academic: <AcademicPerformancePage students={students} />,
-    analytics: <AnalyticsPage students={students} activeTab={activeAnalyticsTab} />,
+    academic: admissionOnly ? <RecordedAcademic students={students} /> : <AcademicPerformancePage students={students} />,
+    analytics: admissionOnly ? <RecordedAnalytics students={students} activeTab={activeAnalyticsTab} /> : <AnalyticsPage students={students} activeTab={activeAnalyticsTab} />,
     settings: <SettingsPage />
   }[activePage];
 

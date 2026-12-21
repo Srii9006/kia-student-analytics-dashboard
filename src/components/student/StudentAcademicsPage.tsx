@@ -33,7 +33,7 @@ export const StudentAcademicsPage: React.FC<StudentAcademicsPageProps> = ({ stud
           ["Passing Year", profile.twelfthPassingDate],
           ["Medium of Instruction", profile.twelfthMedium],
           ["Total Marks", profile.twelfthMarks],
-          ["Cut-off Score", `${student.cutoffScore} / 200`]
+          ["Cut-off Score", student.cutoffScore == null ? 'Not recorded' : String(student.cutoffScore)]
         ]} />
       </Section>
 
@@ -51,7 +51,6 @@ export const StudentAcademicsPage: React.FC<StudentAcademicsPageProps> = ({ stud
                 <strong className="block text-2xl font-serif text-[#0C342C] mt-1">
                   {mark.mark}
                 </strong>
-                <span className="text-[10px] text-[#06231D]/60 mt-1 block">Max: 100</span>
               </div>
             ))}
           </div>

@@ -45,4 +45,5 @@ export const getStudentProfile = (student: Student): StudentProfile => ({
   agriculturalLandLocality: '',
   areaOfResidence: '',
   studiedTamilInXii: '',
+  ...student.sourceProfile,
 });

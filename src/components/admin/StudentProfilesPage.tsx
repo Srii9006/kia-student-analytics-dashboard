@@ -32,7 +32,7 @@ export function StudentProfilesPage({ students }: { students: Student[] }) {
     const search = query.trim().toLowerCase();
     const rows = studentsForBatch(students, batch).filter(student => {
       const matchesSearch = !search || `${student.name} ${student.rollNo} ${student.id} ${student.phone} ${student.district}`.toLowerCase().includes(search);
-      return matchesSearch && (gender === 'all' || student.gender === gender) && (arrear === 'all' || (arrear === 'yes' ? student.backlogs > 0 : student.backlogs === 0)) && (residence === 'all' || (residence === 'hostel' ? student.residentialType !== 'Day Scholar' : student.residentialType === 'Day Scholar'));
+      return matchesSearch && (gender === 'all' || student.gender === gender) && (arrear === 'all' || (student.backlogs != null && (arrear === 'yes' ? student.backlogs > 0 : student.backlogs === 0))) && (residence === 'all' || (residence === 'hostel' ? student.residentialType !== 'Day Scholar' : student.residentialType === 'Day Scholar'));
     });
     return rows.sort((left, right) => sort === 'cgpa' ? right.cgpa - left.cgpa : sort === 'attendance' ? right.attendance - left.attendance : sort === 'arrears' ? right.backlogs - left.backlogs : left.name.localeCompare(right.name));
   }, [students, query, batch, gender, arrear, residence, sort]);
@@ -69,14 +69,13 @@ export function StudentProfilesPage({ students }: { students: Student[] }) {
 
   const profile = selectedStudent ? getStudentProfile(selectedStudent) : null;
   const profileSections: [string, [string, string][]][] = selectedStudent && profile ? [
-    ['Personal', [['Full Name', selectedStudent.name], ['Register Number', selectedStudent.rollNo], ['Date of Birth', selectedStudent.dob], ['Gender', selectedStudent.gender], ['Blood Group', selectedStudent.bloodGroup], ['Nationality', profile.nationality], ['Religion', profile.religion], ['Community', profile.community], ['Caste', profile.caste], ['Mother Tongue', profile.motherTongue], ['Address', profile.communicationAddress], ['District', selectedStudent.district], ['State', selectedStudent.state], ['PIN Code', profile.pinCode], ['Mobile Number', selectedStudent.phone], ['Email', selectedStudent.email]]],
-    ['Admission', [['Residence', selectedStudent.residentialType], ['Batch', selectedStudent.batch], ['Admission Type', profile.admissionType], ['Quota', profile.admissionQuota], ['TNEA Number', 'Not provided'], ['Cut-off', `${selectedStudent.cutoffScore.toFixed(1)} / 200`], ['First Graduate', profile.firstGraduate]]],
-    ['School', [['Board of Study', profile.boardOfStudy], ['X Standard Board', profile.tenthBoard], ['X Standard Percentage', profile.tenthMarks], ['X Standard Pass-out Year', profile.tenthPassingDate], ['XII Standard Board', profile.twelfthBoard], ['XII Standard Percentage', profile.twelfthMarks], ['XII Standard Pass-out Year', profile.twelfthPassingDate], ['School Type', selectedStudent.schoolType], ['Cut-off', `${selectedStudent.cutoffScore.toFixed(1)} / 200`]]],
-    ['Contact', [['Parent / Guardian Name', selectedStudent.guardianName], ['Relation', selectedStudent.guardianRelation], ['Occupation', profile.parentsOccupation], ['Mobile Number', selectedStudent.guardianPhone], ['Email', 'Not provided']]],
-    ['Bank Details', [['Account Number', 'Not provided'], ['Account Holder', 'Not provided'], ['Bank Name', 'Not provided'], ['Branch', 'Not provided'], ['IFSC Code', 'Not provided']]],
-    ['College Academics', [['Programme', selectedStudent.degree], ['Department', selectedStudent.department], ['Current Semester', String(selectedStudent.currentSemester)], ['Credits Earned', `${selectedStudent.creditsEarned} / ${selectedStudent.totalCredits}`], ['Mentor', selectedStudent.mentorName]]]
+    ['Personal', [['Student ID', selectedStudent.id], ['Register Number', selectedStudent.rollNo], ['Date of Birth', selectedStudent.dob], ['Gender', selectedStudent.gender], ['Blood Group', selectedStudent.bloodGroup], ['Nationality', profile.nationality], ['Religion', profile.religion], ['Community', profile.community], ['Caste', profile.caste], ['Mother Tongue', profile.motherTongue]]],
+    ['Contact', [['Email', selectedStudent.email], ['Mobile', selectedStudent.phone], ['WhatsApp', profile.whatsappNumber], ['Communication Address', profile.communicationAddress], ['Permanent Address', profile.permanentAddress], ['District', selectedStudent.district], ['State', selectedStudent.state], ['PIN Code', profile.pinCode]]],
+    ['Admission', [['Residence', selectedStudent.residentialType], ['Batch', selectedStudent.batch], ['Admission Type', profile.admissionType], ['Quota', profile.admissionQuota], ['Recorded Cut-off', selectedStudent.cutoffScore == null ? '' : String(selectedStudent.cutoffScore)], ['First Graduate', profile.firstGraduate], ['School Type', selectedStudent.schoolType]]],
+    ['School', [['X Board', profile.tenthBoard], ['X School', profile.tenthSchool], ['X Passing Date', profile.tenthPassingDate], ['X Medium', profile.tenthMedium], ['X Marks', profile.tenthMarks], ['XII Board', profile.twelfthBoard], ['XII School', profile.twelfthSchool], ['XII Passing Date', profile.twelfthPassingDate], ['XII Medium', profile.twelfthMedium], ['XII Marks', profile.twelfthMarks]]],
+    ['Family', [['Guardian', selectedStudent.guardianName], ['Guardian Mobile', selectedStudent.guardianPhone], ['Father Qualification', profile.fatherQualification], ['Father Occupation', profile.fatherOccupation], ['Mother', profile.motherName], ['Mother Qualification', profile.motherQualification], ['Mother Occupation', profile.motherOccupation], ['Mother Mobile', profile.motherContact], ['Annual Income', selectedStudent.annualIncome], ['Family Background', profile.familyBackground]]],
+    ['Additional', [['Board of Study', profile.boardOfStudy], ['Medium of Study', profile.mediumOfStudy], ['Agricultural Land', profile.agriculturalLandAvailability], ['Crops', profile.cropsPlanted], ['Area of Residence', profile.areaOfResidence], ['Studied Tamil in XII', profile.studiedTamilInXii]]]
   ] : [];
-
   return (
     <>
       <AdminHeaderAction>
@@ -116,6 +115,7 @@ export function StudentProfilesPage({ students }: { students: Student[] }) {
           <option>Other</option>
         </select>
         <select
+          disabled={students.every(s => s.hasAcademicData === false)}
           aria-label="Arrear status"
           value={arrear}
           onChange={event => setArrear(event.target.value)}
@@ -258,24 +258,24 @@ export function StudentProfilesPage({ students }: { students: Student[] }) {
                 <span className="admin-section-label">STUDENT PROFILE</span>
                 <h2>{selectedStudent.name}</h2>
                 <p>
-                  {selectedStudent.rollNo} · {selectedStudent.degree} · Batch {selectedStudent.academicYear}
+                  {selectedStudent.rollNo || selectedStudent.id} · Batch {selectedStudent.academicYear}
                 </p>
                 <div className="admin-profile-tags">
-                  <span className="green">{selectedStudent.status}</span>
+                  {selectedStudent.status && <span className="green">{selectedStudent.status}</span>}
                   <span>{selectedStudent.residentialType}</span>
                   <span>
-                    {selectedStudent.backlogs ? `${selectedStudent.backlogs} Arrears` : 'No Arrears'}
+                    {selectedStudent.backlogs == null ? 'Arrears not recorded' : selectedStudent.backlogs ? `${selectedStudent.backlogs} Arrears` : 'No Arrears'}
                   </span>
                 </div>
               </div>
               <div className="admin-profile-summary">
                 <div>
                   <span>CGPA</span>
-                  <strong>{selectedStudent.cgpa.toFixed(2)}</strong>
+                  <strong>{selectedStudent.cgpa == null ? '—' : selectedStudent.cgpa.toFixed(2)}</strong>
                 </div>
                 <div>
                   <span>Arrears</span>
-                  <strong>{selectedStudent.backlogs}</strong>
+                  <strong>{selectedStudent.backlogs ?? '—'}</strong>
                 </div>
               </div>
             </div>

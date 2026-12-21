@@ -10,4 +10,10 @@ services:
         required: false
     environment:
       - DISABLE_HMR=false
+      - STUDENT_WORKBOOK_PATH=/data/master_students.xlsx
+    volumes:
+      - type: bind
+        source: "../master_students (1).xlsx"
+        target: /data/master_students.xlsx
+        read_only: true
     restart: unless-stopped

@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { LoginView } from './components/LoginView';
-import { StudentPortal } from './components/StudentPortal';
+import { DataDashboard } from './components/DataDashboard';
 import { ThemeMode, UserRole } from './types';
 import { getSession, logout } from './auth';
-import { AdminDashboard } from './components/admin/AdminDashboard';
 
 export default function App() {
   const [role, setRole] = useState<UserRole | null>(null);
@@ -42,22 +41,13 @@ export default function App() {
     return <LoginView onLogin={setRole} />;
   }
 
-  if (role === 'admin') {
-    return (
-      <AdminDashboard
-        students={[]}
-        onLogout={handleLogout}
-        theme={adminTheme}
-        onToggleTheme={() => setAdminTheme(currentTheme => currentTheme === 'light' ? 'dark' : 'light')}
-      />
-    );
-  }
-
   return (
-    <StudentPortal
+    <DataDashboard
+      key={role}
+      role={role}
       onLogout={handleLogout}
-      theme={studentTheme}
-      onToggleTheme={() => setStudentTheme(currentTheme => currentTheme === 'light' ? 'dark' : 'light')}
+      theme={role === 'admin' ? adminTheme : studentTheme}
+      onToggleTheme={() => (role === 'admin' ? setAdminTheme : setStudentTheme)(current => current === 'light' ? 'dark' : 'light')}
     />
   );
 }

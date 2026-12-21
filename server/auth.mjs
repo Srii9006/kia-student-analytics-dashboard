@@ -1,10 +1,12 @@
 import { createHmac, timingSafeEqual, createHash } from 'node:crypto';
+import { createStudentStore } from './students.mjs';
 
 const cookieName = 'kia_session';
 const digest = value => createHash('sha256').update(value).digest();
 const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 
 export function createAuthMiddleware(env) {
+  const loadStudents = createStudentStore(env);
   const secret = env.JWT_SECRET;
   const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = env.ADMIN_PASSWORD;
@@ -26,7 +28,7 @@ export function createAuthMiddleware(env) {
   }
   return async (req, res, next) => {
     const path = (req.url || '').split('?')[0];
-    if (!['/api/login', '/api/logout', '/api/session'].includes(path)) return next();
+    if (!['/api/login', '/api/logout', '/api/session', '/api/students', '/api/student'].includes(path)) return next();
     const send = (status, body) => {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(body));
@@ -36,6 +38,26 @@ export function createAuthMiddleware(env) {
       res.setHeader('Set-Cookie', cookieName + '=' + value + '; Path=/; HttpOnly; SameSite=Strict' + secure
         + (age === undefined ? '' : '; Max-Age=' + age));
     };
+    if (path === '/api/students' || path === '/api/student') {
+      if (req.method !== 'GET') return send(405, { error: 'Method not allowed.' });
+      const role = session(req)?.role;
+      if (!role) return send(401, { error: 'Please log in again.' });
+      if ((path === '/api/students' && role !== 'admin') || (path === '/api/student' && role !== 'student')) {
+        return send(403, { error: 'Access denied.' });
+      }
+      if (role === 'student' && !env.STUDENT_ID) {
+        return send(404, { error: 'This student account has no linked student ID. Set STUDENT_ID on the server.' });
+      }
+      try {
+        const students = await loadStudents();
+        if (role === 'admin') return send(200, { students });
+        const student = students.find(item => item.id === env.STUDENT_ID);
+        return student ? send(200, { student }) : send(404, { error: 'Linked student ID was not found.' });
+      } catch (error) {
+        console.error('Student workbook load failed:', error.message);
+        return send(503, { error: 'Unable to read the student workbook. Check the server logs and workbook path.' });
+      }
+    }
     if (path === '/api/session' && req.method === 'GET') {
       return send(200, { role: session(req)?.role || null });
     }

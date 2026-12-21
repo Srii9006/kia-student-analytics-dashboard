@@ -1,28 +1,44 @@
 # KIA Dashboard
 
-React and Vite academic dashboard with a Node.js login server.
+React/Vite dashboard with a Node authentication server and an Excel-backed student directory.
 
-## Run locally
+## Local development
 
-1. Install Node.js 22 and run `npm ci` in this folder.
-2. Copy `.env.example` to `.env` if you do not already have one. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and a long random `JWT_SECRET`. Optional student credentials use `STUDENT_EMAIL` and `STUDENT_PASSWORD`.
-3. Run `npm run dev` and open http://localhost:3000.
-4. For a production build, run `npm run build` followed by `npm start`.
+Keep `master_students (1).xlsx` in the parent directory of `kia`, then run
 
-Restart the server after changing .env. The server reads these values at startup. Never prefix passwords or secrets with VITE_. Set `COOKIE_SECURE=true` behind HTTPS. The supplied .env is included for local use and should be kept private and excluded from source control.
+```powershell
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000. Admin credentials are read from `.env`. Restart after changing environment variables.
+
+The server reads the first worksheet on request and caches it until the file changes. Set `STUDENT_WORKBOOK_PATH` to use a different workbook. Required columns are `student_name`, `id_number` and `batch_year`.
 
 ## Docker
 
-Run `docker compose up --build` with .env present. Compose passes the variables to the server at runtime.
+```powershell
+docker compose up --build
+```
 
-## Authentication
+Compose mounts the parent workbook read-only at `/data/master_students.xlsx`. If your workbook has a different name or location, update the volume source in `compose.yaml`. The workbook and `.env` are excluded from the image build context.
 
-The server verifies credentials and issues a signed, HttpOnly, SameSite session cookie. The browser restores the session through /api/session and clears it on logout. Login attempts are rate limited in memory. Use HTTPS and a shared rate limiter and session revocation mechanism for a multi-instance production deployment. Dashboard data currently shipped in the frontend is public to anyone who can load the application. Protect sensitive records with authenticated server-side APIs before deployment.
+For a production build without Docker, run `npm run build` followed by `npm start`.
+
+## Data availability
+
+The supplied workbook contains admission, contact, family and school information. College CGPA, attendance, semester grades, department and arrears are not present. These values are shown as unavailable. Three rows have no recorded name and remain accessible by student ID.
+
+The admin directory requires an authenticated admin session. Bank account and Aadhaar columns are not returned by the API. Keep the workbook and `.env` private.
+
+A student login must be configured with `STUDENT_EMAIL`, `STUDENT_PASSWORD` and `STUDENT_ID` in `.env`. The ID must match the workbook's `id_number`. This configuration links one account to one record. Admins can browse the complete directory.
 
 ## Checks
 
-Run `npm run lint` and `npm run build`.
+```powershell
+npm run lint
+npm run build
+npm run check:login
+```
 
-## Troubleshoot login
-
-With the app running, open a second terminal in this folder and run `npm run check:login`. This checks the running server against this folder's .env without printing the password. If it fails, stop older servers with Ctrl+C and start this folder again with `npm run dev`. Use ADMIN_EMAIL and ADMIN_PASSWORD from .env exactly.
+The login check expects the server to be running on port 3000.

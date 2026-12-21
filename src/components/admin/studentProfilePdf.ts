@@ -42,11 +42,12 @@ export function downloadStudentProfilePdf(student: Student, profileSections: Pro
   y = 52;
 
   const summary = [
-    ['CGPA', student.cgpa.toFixed(2)],
-    ['Attendance', `${student.attendance.toFixed(1)}%`],
-    ['Cut-off', student.cutoffScore.toFixed(1)],
-    ['Arrears', String(student.backlogs)],
+    ['CGPA', student.cgpa == null ? 'Not recorded' : student.cgpa.toFixed(2)],
+    ['Attendance', `${(student.attendance ?? 0).toFixed(1)}%`],
+    ['Cut-off', student.cutoffScore == null ? 'Not recorded' : student.cutoffScore.toFixed(1)],
+    ['Arrears', student.backlogs == null ? 'Not recorded' : String(student.backlogs)],
   ];
+  if (student.attendance == null) summary[1][1] = 'Not recorded';
   const summaryGap = 4;
   const summaryWidth = (contentWidth - summaryGap * 3) / summary.length;
   summary.forEach(([label, value], index) => {
