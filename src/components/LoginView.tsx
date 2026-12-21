@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, AlertCircle, ExternalLink } from 'lucide-react';
 import { UserRole } from '../types';
-import { login } from '../auth';
 import kiaLogo from '../assets/kia-logo.png';
 import campusImage from '../assets/DL-ns-62d98d43-d018-4bed-b13e-461ea1f876e8_IMG-20211214-WA0002.jpg.jpeg';
 
 interface LoginViewProps {
-  onLogin: (role: UserRole) => void;
+  onLogin: (role: UserRole) => Promise<void>;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
@@ -16,18 +15,20 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
 
-  const [loading, setLoading] = useState(false);
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
     setError('');
-    setLoading(true);
-    try {
-      onLogin(await login(identifier, password, rememberMe));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach the login server.');
-    } finally {
-      setLoading(false);
+
+    const cleanId = identifier.trim().toLowerCase();
+    const cleanPass = password.trim();
+
+    if (cleanId === 'student@kia.edu' && cleanPass === 'Student@123') {
+      onLogin('student');
+    } else if (cleanId === 'admin@kia.edu' && cleanPass === 'Admin@123') {
+      onLogin('admin');
+    } else {
+      setError('Invalid email/username or password. Please try again.');
     }
   };
 
@@ -173,9 +174,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
               id="kia-login-submit"
               disabled={loading}
               type="submit"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
               className="w-full py-3 px-4 bg-[#275a43] hover:bg-[#1e4835] active:bg-[#183a2b] text-white font-bold text-sm tracking-wide rounded-xl shadow-md hover:shadow-lg hover:shadow-[#275a43]/25 transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
             >
-              {loading ? 'Logging in…' : 'Login'}
+              Login
             </button>
 
             {/* Divider */}

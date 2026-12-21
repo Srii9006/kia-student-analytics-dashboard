@@ -1,8 +1,23 @@
-
-node_modules
-dist
+# Git
 .git
+
+# Environment files
 .env
 .env.*
 !.env.example
-npm-debug.log
+backend/.env
+
+# Frontend dependencies and build
+node_modules
+dist
+coverage
+
+# Python generated files
+**/__pycache__
+**/*.py[cod]
+
+# Logs
+**/*.log
+
+# Database files
+kia_test.db
