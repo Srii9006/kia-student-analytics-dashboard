@@ -1,0 +1,13 @@
+
+services:
+  kia-dashboard:
+    build: .
+    container_name: kia-dashboard
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DISABLE_HMR=false
+    restart: unless-stopped
